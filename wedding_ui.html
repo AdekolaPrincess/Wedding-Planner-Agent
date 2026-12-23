@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAF7F0;--paper:#FFFDF9;--ink:#2E2A27;--muted:#8A8178;--gold:#B08D4F;--gold-soft:#E7D9BD;--blush:#F3E3DF;--plum:#4B3A42;--sage:#7E8F7A;
+--serif:"Cormorant Garamond",Georgia,serif;--sans:"Jost",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;display:flex;flex-direction:column}
+header{padding:20px 32px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+header h1{font-family:var(--serif);font-weight:500;font-style:italic;font-size:2.4rem;margin:0;color:var(--plum)}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;padding:12px 32px 28px}
+.chat{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--gold-soft);border-radius:6px}
+#log{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:84%;padding:11px 15px;border-radius:14px;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--blush);border-bottom-left-radius:3px}
+.msg.me{align-self:flex-end;background:var(--plum);color:#FBF6EE;border-bottom-right-radius:3px}
+.msg p{margin:0 0 .5em}.msg p:last-child{margin:0}
+.msg ul{margin:.3em 0;padding-left:1.2em}
+.msg a{color:var(--gold);font-weight:500}.msg.me a{color:var(--gold-soft)}
+.dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--gold);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25}30%{opacity:1}}
+form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--gold-soft);align-items:flex-end}
+textarea{flex:1;resize:none;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--gold-soft);border-radius:8px;padding:10px 12px;max-height:140px}
+button{font:inherit;font-weight:500;border:0;border-radius:8px;padding:11px 20px;background:var(--gold);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.ghost{background:none;color:var(--plum);border:1px solid var(--gold-soft);padding:6px 14px;font-size:.9rem}
+:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+.board{min-height:0;overflow-y:auto;padding:6px;border:1px solid var(--gold);border-radius:6px;background:var(--paper)}
+.board-in{border:1px solid var(--gold-soft);padding:26px 28px;min-height:100%}
+.board h2{font-family:var(--serif);font-weight:600;font-size:1.9rem;text-align:center;margin:0 0 4px;color:var(--plum)}
+.board .sub{text-align:center;color:var(--muted);font-size:.9rem;margin:0 0 18px}
+.steps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0 0 22px;padding:0;list-style:none;font-size:.9rem}
+.steps li{color:var(--muted)}.steps li.done{color:var(--sage);font-weight:500}
+.steps li.done::before{content:"\2713\00a0"}
+h3{font-family:var(--serif);font-weight:600;font-size:1.3rem;margin:20px 0 6px;color:var(--gold);border-bottom:1px solid var(--gold-soft)}
+.row{display:flex;align-items:baseline;gap:8px;padding:3px 0}
+.row .k{color:var(--muted);white-space:nowrap}
+.row .dot{flex:1;border-bottom:1px dotted var(--gold-soft);transform:translateY(-4px)}
+.row .v{text-align:right;font-weight:500;max-width:62%;overflow-wrap:anywhere}
+.row .v.empty{color:#B9B0A5;font-style:italic;font-weight:400}
+.songs{margin:6px 0 0;padding-left:1.2em;text-align:left}
+.songs li{padding:2px 0}.songs a{color:var(--gold);font-weight:500}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:8px 14px 20px}header{padding:16px 14px 4px;flex-direction:column;gap:2px}.chat{min-height:70vh}}
+@media(prefers-reduced-motion:reduce){.dots span{animation:none;opacity:.7}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wedding Planner</h1>
+  <p>Tell me about your day, and I’ll find the venue, flights, vendors and music.</p>
+</header>
+<main>
+  <section class="chat" aria-label="Chat">
+    <div id="log" aria-live="polite"></div>
+    <form id="form">
+      <textarea id="box" rows="1" placeholder="Where and when is the wedding, and how many guests?" aria-label="Your message"></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+  <aside class="board" aria-label="Wedding details">
+    <div class="board-in">
+      <h2>Your wedding</h2>
+      <p class="sub">Fills in as we talk. <button class="ghost" id="reset" type="button">Start a new plan</button></p>
+      <ul class="steps" id="steps"></ul>
+      <div id="details"></div>
+    </div>
+  </aside>
+</main>
+<script>
+const SECTIONS = [
+  ["The day", [["wedding_location","Location"],["wedding_date","Date"],["guest_count","Guests"],["total_budget","Budget"],["theme","Theme"],["colour_palette","Colours"]]],
+  ["Getting there", [["travel_origin","Flying from"],["travel_destination","Flying to"],["departure_date","Departure"],["num_passengers","Passengers"]]],
+  ["Food and photos", [["cuisine","Cuisine"],["photography","Photography"]]],
+  ["Music", [["playlist","Playlist"]]]
+];
+const HIDDEN = new Set(["music_genres"]);
+const STEPS = [["Venue",["wedding_location","guest_count","theme"]],["Travel",["travel_origin","departure_date","num_passengers"]],
+  ["Food",["cuisine"]],["Decor",["colour_palette"]],["Photos",["photography"]],["Music",["music_genres","playlist"]]];
+const KNOWN = new Set(SECTIONS.flatMap(s => s[1].map(f => f[0])));
+const log = document.getElementById("log"), box = document.getElementById("box"), sendBtn = document.getElementById("send");
+let threadId = "wedding-" + Date.now();
+
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const label = k => k.replace(/_/g," ").replace(/^./, c => c.toUpperCase());
+const empty = v => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+
+function inline(s){
+  return esc(s).replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+               .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>");
+}
+function md(text){
+  let out = "", inList = false;
+  for (const line of String(text).split("\n")) {
+    const m = line.match(/^\s*[-*]\s+(.*)/);
+    if (m) { if (!inList) { out += "<ul>"; inList = true; } out += "<li>" + inline(m[1]) + "</li>"; }
+    else { if (inList) { out += "</ul>"; inList = false; } if (line.trim()) out += "<p>" + inline(line) + "</p>"; }
+  }
+  return out + (inList ? "</ul>" : "");
+}
+function addMsg(who, html){
+  const d = document.createElement("div");
+  d.className = "msg " + who; d.innerHTML = html;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function show(key, v){
+  if (empty(v)) return null;
+  if (Array.isArray(v)) return "<ul class='songs'>" + v.map(x => "<li>" + esc(typeof x === "object" ? JSON.stringify(x) : x) + "</li>").join("") + "</ul>";
+  if (key === "total_budget" && !isNaN(v)) return esc(Number(v).toLocaleString());
+  if (/date$/.test(key) && /^\d{4}-\d{2}-\d{2}$/.test(v))
+    return esc(new Date(v + "T00:00:00").toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"}));
+  return esc(typeof v === "object" ? JSON.stringify(v) : v);
+}
+function songLine(x){
+  if (x && typeof x === "object") {
+    const t = esc([x.song || x.title || x.name, x.artist].filter(Boolean).join(" by "));
+    return x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + t + "</a>" : t;
+  }
+  return esc(x);
+}
+function row(key, name, v){
+  if (Array.isArray(v) && v.length) return '<ul class="songs">' + v.map(x => "<li>" + songLine(x) + "</li>").join("") + "</ul>";
+  const s = show(key, v);
+  const val = s === null ? '<span class="v empty">Not set yet</span>' : '<span class="v">' + s + "</span>";
+  return '<div class="row"><span class="k">' + esc(name) + '</span><span class="dot"></span>' + val + "</div>";
+}
+function render(state){
+  document.getElementById("steps").innerHTML = STEPS.map(([n, keys]) =>
+    '<li class="' + (keys.some(k => !empty(state[k])) ? "done" : "") + '">' + n + "</li>").join("");
+  let html = SECTIONS.map(([title, fields]) => "<h3>" + title + "</h3>" + fields.map(([k, n]) => row(k, n, state[k])).join("")).join("");
+  const extra = Object.keys(state).filter(k => !KNOWN.has(k) && !HIDDEN.has(k) && !empty(state[k]));
+  if (extra.length) html += "<h3>Your picks</h3>" + extra.map(k => row(k, label(k), state[k])).join("");
+  document.getElementById("details").innerHTML = html;
+}
+async function refresh(){
+  try { render(await (await fetch("/state/" + encodeURIComponent(threadId))).json()); } catch (e) { /* board keeps its last view */ }
+}
+async function send(text){
+  addMsg("me", md(text)); sendBtn.disabled = true;
+  const typing = addMsg("bot", '<span class="dots"><span></span><span></span><span></span></span>');
+  try {
+    const r = await fetch("/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:text, thread_id:threadId})});
+    const data = await r.json();
+    typing.innerHTML = md(data.reply || "I didn’t get a reply. Check the notebook console for errors.");
+  } catch (e) {
+    typing.innerHTML = md("Couldn’t reach the planner. Make sure the server cell is still running, then try again.");
+  }
+  sendBtn.disabled = false; box.focus(); log.scrollTop = log.scrollHeight; refresh();
+}
+function greet(){
+  log.innerHTML = ""; addMsg("bot", md("Hello! Tell me about your wedding: where and when it is, how many guests, your budget and the style you’re dreaming of. The more you share at once, the faster I can start finding options."));
+}
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault(); const t = box.value.trim(); if (!t || sendBtn.disabled) return;
+  box.value = ""; box.style.height = "auto"; send(t);
+});
+box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); } });
+box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 140) + "px"; });
+document.getElementById("reset").addEventListener("click", () => { threadId = "wedding-" + Date.now(); greet(); render({}); });
+greet(); render({});
+</script>
+</body>
+</html>
